@@ -1,33 +1,9 @@
 {
   "followers": 1696,
   "username": "helloluuka",
-  "views_today": 12936,
+  "views_today": 12956,
   "likes_today": 244,
-  "top": {
-    "ready": false,
-    "items": [
-      {
-        "title": "Vous connaissiez ces moyens ?",
-        "url": "https://www.instagram.com/reel/Dgx9Z21ybEP/",
-        "posted": "2026-12-10T20:06:43+0000",
-        "views": 36254,
-        "today": null
-      },
-      {
-        "title": "Vous connaissiez ces moyens ?",
-        "url": "https://www.instagram.com/reel/Dg79PmRC7KY/",
-        "posted": "2026-12-14T17:10:20+0000",
-        "views": 29071,
-        "today": null
-      },
-      {
-        "title": "Voilà. On peut apprécier une musique sans",
-        "url": "https://www.instagram.com/reel/Dgn1D_DxJxB/",
-        "posted": "2026-12-06T21:35:32+0000",
-        "views": 3224,
-        "today": null
-      }
-    ]
-  },
-  "at": "2026-12-15T21:43:30Z"
+  "views_yesterday_same_time": 22860,
+  "likes_yesterday_same_time": 510,
+  "at": "2026-12-15T21:48:51Z"
 }
