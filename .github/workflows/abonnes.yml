@@ -18,7 +18,16 @@ jobs:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
         run: |
           set -e
-          reply=$(curl -sf "https://graph.instagram.com/v23.0/me?fields=username,followers_count&access_token=${IG_TOKEN}")
+          [ -n "$IG_TOKEN" ] || { echo "Le secret IG_TOKEN est vide ou absent"; exit 1; }
+          echo "Jeton : ${#IG_TOKEN} caractères, commence par ${IG_TOKEN:0:3}"
+          reply=$(curl -s "https://graph.instagram.com/v23.0/me?fields=username,followers_count&access_token=${IG_TOKEN}")
+          if [ "$(echo "$reply" | jq -r '.followers_count // empty')" = "" ]; then
+            echo "Réponse d'Instagram : $(echo "$reply" | jq -c '.error | {message, type, code}')"
+            # Jeton Facebook (EAA...) : passer par la page Facebook liée au compte Instagram
+            ig=$(curl -s "https://graph.facebook.com/v23.0/me/accounts?fields=instagram_business_account&access_token=${IG_TOKEN}" | jq -r '[.data[]?.instagram_business_account.id // empty][0] // empty')
+            [ -n "$ig" ] || exit 1
+            reply=$(curl -s "https://graph.facebook.com/v23.0/${ig}?fields=username,followers_count&access_token=${IG_TOKEN}")
+          fi
           n=$(echo "$reply" | jq -r '.followers_count')
           user=$(echo "$reply" | jq -r '.username')
           [ "$n" != "null" ] || { echo "Pas de followers_count dans la réponse"; exit 1; }
