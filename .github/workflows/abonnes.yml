@@ -43,7 +43,12 @@ jobs:
           echo "Statistiques : $(echo "$ins" | jq -c '{data: [.data[]? | {name, v: .total_value.value}], error: (.error | if . then {message, code} else null end)}')"
           views=$(echo "$ins" | jq '[.data[]? | select(.name == "views") | .total_value.value][0] // null')
           likes=$(echo "$ins" | jq '[.data[]? | select(.name == "likes") | .total_value.value][0] // null')
-          jq -n --argjson n "$n" --arg u "$user" --argjson v "$views" --argjson l "$likes" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{followers: $n, username: $u, views_today: $v, likes_today: $l, at: $at}' > count.json
+          # Hier, de minuit à la même heure : pour comparer à heure égale.
+          ins2=$(curl -s "https://${host}/v23.0/${ig}/insights?metric=views,likes&period=day&metric_type=total_value&since=$((since - 86400))&until=$((until - 86400))&access_token=${IG_TOKEN}")
+          vy=$(echo "$ins2" | jq '[.data[]? | select(.name == "views") | .total_value.value][0] // null')
+          ly=$(echo "$ins2" | jq '[.data[]? | select(.name == "likes") | .total_value.value][0] // null')
+          echo "Hier à la même heure : vues $vy, likes $ly"
+          jq -n --argjson n "$n" --arg u "$user" --argjson v "$views" --argjson l "$likes" --argjson vy "$vy" --argjson ly "$ly" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{followers: $n, username: $u, views_today: $v, likes_today: $l, views_yesterday_same_time: $vy, likes_yesterday_same_time: $ly, at: $at}' > count.json
           cat count.json
       - name: Publier count.json
         run: |
