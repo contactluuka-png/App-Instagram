@@ -22,7 +22,7 @@ jq -n --arg d "$day" --argjson v "$now" '{day: $d, views: $v}' > last.json
 echo "$media" | jq --argjson now "$now" --slurpfile base base.json '
   ($base[0].views | length > 0) as $ready |
   { ready: $ready, items: ([ .data[]? | select(.media_type == "VIDEO" and ($now[.id] != null)) |
-    { title: ((.caption // "Sans légende") | split("\n")[0] | .[0:80]), url: .permalink, posted: .timestamp,
+    { title: ((.caption // "Sans légende") | split("\n")[0] | if length <= 44 then . else (.[0:45] | sub(" [^ ]*$"; "")) end), url: .permalink, posted: .timestamp,
       views: $now[.id], today: (if $ready then $now[.id] - ($base[0].views[.id] // 0) else null end) } ]
   | sort_by(-(.today // .views)) | .[0:3]) }' > top.json
 echo "Top : $(jq -c '{ready, items: [.items[] | {today, views}]}' top.json)"
