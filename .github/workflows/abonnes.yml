@@ -43,13 +43,12 @@ jobs:
           echo "Statistiques : $(echo "$ins" | jq -c '{data: [.data[]? | {name, v: .total_value.value}], error: (.error | if . then {message, code} else null end)}')"
           views=$(echo "$ins" | jq '[.data[]? | select(.name == "views") | .total_value.value][0] // null')
           likes=$(echo "$ins" | jq '[.data[]? | select(.name == "likes") | .total_value.value][0] // null')
-          HOST=$host IG=$ig IG_TOKEN=$IG_TOKEN bash top.sh || echo '{"ready": false, "items": []}' > top.json
-          jq -n --argjson n "$n" --arg u "$user" --argjson v "$views" --argjson l "$likes" --slurpfile top top.json --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{followers: $n, username: $u, views_today: $v, likes_today: $l, top: $top[0], at: $at}' > count.json
+          jq -n --argjson n "$n" --arg u "$user" --argjson v "$views" --argjson l "$likes" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{followers: $n, username: $u, views_today: $v, likes_today: $l, at: $at}' > count.json
           cat count.json
       - name: Publier count.json
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add count.json base.json last.json
+          git add count.json
           git diff --cached --quiet || git commit -m "Abonnés : mise à jour"
           git push
