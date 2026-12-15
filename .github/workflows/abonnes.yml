@@ -24,7 +24,10 @@ jobs:
           if [ "$(echo "$reply" | jq -r '.followers_count // empty')" = "" ]; then
             echo "Réponse d'Instagram : $(echo "$reply" | jq -c '.error | {message, type, code}')"
             # Jeton Facebook (EAA...) : passer par la page Facebook liée au compte Instagram
-            ig=$(curl -s "https://graph.facebook.com/v23.0/me/accounts?fields=instagram_business_account&access_token=${IG_TOKEN}" | jq -r '[.data[]?.instagram_business_account.id // empty][0] // empty')
+            pages=$(curl -s "https://graph.facebook.com/v23.0/me/accounts?fields=name,instagram_business_account&access_token=${IG_TOKEN}")
+            echo "Pages Facebook : $(echo "$pages" | jq -c '{pages: [.data[]? | {name, ig: (.instagram_business_account.id != null)}], error: (.error | if . then {message, code} else null end)}')"
+            echo "Droits du jeton : $(curl -s "https://graph.facebook.com/v23.0/me/permissions?access_token=${IG_TOKEN}" | jq -c '[.data[]? | select(.status == "granted") | .permission]')"
+            ig=$(echo "$pages" | jq -r '[.data[]?.instagram_business_account.id // empty][0] // empty')
             [ -n "$ig" ] || exit 1
             reply=$(curl -s "https://graph.facebook.com/v23.0/${ig}?fields=username,followers_count&access_token=${IG_TOKEN}")
           fi
