@@ -20,8 +20,11 @@ jobs:
           set -e
           [ -n "$IG_TOKEN" ] || { echo "Le secret IG_TOKEN est vide ou absent"; exit 1; }
           echo "Jeton : ${#IG_TOKEN} caractères, commence par ${IG_TOKEN:0:3}"
-          reply=$(curl -s "https://graph.instagram.com/v23.0/me?fields=username,followers_count&access_token=${IG_TOKEN}")
+          host=graph.instagram.com
+          reply=$(curl -s "https://graph.instagram.com/v23.0/me?fields=user_id,username,followers_count&access_token=${IG_TOKEN}")
+          ig=$(echo "$reply" | jq -r '.user_id // empty')
           if [ "$(echo "$reply" | jq -r '.followers_count // empty')" = "" ]; then
+            host=graph.facebook.com
             echo "Réponse d'Instagram : $(echo "$reply" | jq -c '.error | {message, type, code}')"
             # Jeton Facebook (EAA...) : passer par la page Facebook liée au compte Instagram
             pages=$(curl -s "https://graph.facebook.com/v23.0/me/accounts?fields=name,instagram_business_account&access_token=${IG_TOKEN}")
@@ -34,7 +37,13 @@ jobs:
           n=$(echo "$reply" | jq -r '.followers_count')
           user=$(echo "$reply" | jq -r '.username')
           [ "$n" != "null" ] || { echo "Pas de followers_count dans la réponse"; exit 1; }
-          jq -n --argjson n "$n" --arg u "$user" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{followers: $n, username: $u, at: $at}' > count.json
+          # Vues et likes du jour (depuis minuit, heure de Paris). Besoin du droit instagram_manage_insights.
+          since=$(TZ=Europe/Paris date -d "today 00:00" +%s); until=$(date +%s)
+          ins=$(curl -s "https://${host}/v23.0/${ig}/insights?metric=views,likes&period=day&metric_type=total_value&since=${since}&until=${until}&access_token=${IG_TOKEN}")
+          echo "Statistiques : $(echo "$ins" | jq -c '{data: [.data[]? | {name, v: .total_value.value}], error: (.error | if . then {message, code} else null end)}')"
+          views=$(echo "$ins" | jq '[.data[]? | select(.name == "views") | .total_value.value][0] // null')
+          likes=$(echo "$ins" | jq '[.data[]? | select(.name == "likes") | .total_value.value][0] // null')
+          jq -n --argjson n "$n" --arg u "$user" --argjson v "$views" --argjson l "$likes" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{followers: $n, username: $u, views_today: $v, likes_today: $l, at: $at}' > count.json
           cat count.json
       - name: Publier count.json
         run: |
